@@ -1,14 +1,11 @@
 ﻿package com.zybooks.studyhelper.repo
 
 import android.content.Context
+import androidx.room.Room
 import com.zybooks.studyhelper.model.Question
 import com.zybooks.studyhelper.model.Subject
-import java.util.*
 
 class StudyRepository private constructor(context: Context) {
-
-    private val subjectList = mutableListOf<Subject>()
-    private val questionMap = mutableMapOf<Long, MutableList<Question>>()
 
     companion object {
         private var instance: StudyRepository? = null
@@ -21,47 +18,73 @@ class StudyRepository private constructor(context: Context) {
         }
     }
 
+    private val database : StudyDatabase = Room.databaseBuilder(
+        context.applicationContext,
+        StudyDatabase::class.java,
+        "study.db"
+    )
+        .allowMainThreadQueries()
+        .build()
+
+    private val subjectDao = database.subjectDao()
+    private val questionDao = database.questionDao()
+
     init {
-        addStarterData()
+        if (subjectDao.getSubjects().isEmpty()) {
+            addStarterData()
+        }
     }
+
+    fun getSubject(subjectId: Long): Subject? = subjectDao.getSubject(subjectId)
+
+    fun getSubjects(): List<Subject> = subjectDao.getSubjects()
 
     fun addSubject(subject: Subject) {
-        subjectList.add(subject)
-        questionMap[subject.id] = mutableListOf()
+        subject.id = subjectDao.addSubject(subject)
     }
 
-    fun getSubjects(): List<Subject> {
-        return Collections.unmodifiableList(subjectList)
-    }
+    fun deleteSubject(subject: Subject) = subjectDao.deleteSubject(subject)
+
+    fun getQuestion(questionId: Long): Question? =
+        questionDao.getQuestion(questionId)
+
+    fun getQuestions(subjectId: Long): List<Question> =
+        questionDao.getQuestions(subjectId)
 
     fun addQuestion(question: Question) {
-        questionMap[question.subjectId]?.add(question)
+        question.id = questionDao.addQuestion(question)
     }
 
-    fun getQuestions(subjectId: Long): List<Question> {
-        return Collections.unmodifiableList(questionMap[subjectId]!!)
-    }
+    fun updateQuestion(question: Question) = questionDao.updateQuestion(question)
+
+    fun deleteQuestion(question: Question) = questionDao.deleteQuestion(question)
 
     private fun addStarterData() {
-        addSubject(Subject(1, "Math"))
-        addQuestion(Question(1, "What is 2 + 3?", "2 + 3 = 5", 1))
-        addQuestion(
+        var subjectId = subjectDao.addSubject(Subject(text = "Math"))
+        questionDao.addQuestion(
             Question(
-                2,
-                "What is pi?",
-                "The ratio of a circle's circumference to its diameter.",
-                1
+                text = "What is 2 + 3?",
+                answer = "2 + 3 = 5",
+                subjectId = subjectId
             )
         )
-        addSubject(Subject(2, "History"))
-        addQuestion(
+        questionDao.addQuestion(
             Question(
-                3,
-                "On what date was the U.S. Declaration of Independence adopted?",
-                "July 4, 1776",
-                2
+                text = "What is pi?",
+                answer = "The ratio of a circle's circumference to its diameter.",
+                subjectId = subjectId
             )
         )
-        addSubject(Subject(3, "Computing"))
+
+        subjectId = subjectDao.addSubject(Subject(text = "History"))
+        questionDao.addQuestion(
+            Question(
+                text = "On what date was the U.S. Declaration of Independence adopted?",
+                answer = "July 4, 1776",
+                subjectId = subjectId
+            )
+        )
+
+        subjectDao.addSubject(Subject(text = "Computing"))
     }
 }
