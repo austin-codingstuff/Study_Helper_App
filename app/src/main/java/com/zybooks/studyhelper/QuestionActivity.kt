@@ -170,7 +170,12 @@ class QuestionActivity : AppCompatActivity() {
     }
 
     private fun deleteQuestion() {
-        // TODO: Delete question
+        if (currentQuestionIndex >= 0) {
+            val question = questionList[currentQuestionIndex]
+            questionListViewModel.deleteQuestion(question)
+
+            Toast.makeText(this, R.string.question_deleted, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun showQuestion(questionIndex: Int) {
