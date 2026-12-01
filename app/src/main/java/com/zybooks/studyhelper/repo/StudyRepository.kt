@@ -1,6 +1,7 @@
 ﻿package com.zybooks.studyhelper.repo
 
 import android.content.Context
+import androidx.lifecycle.LiveData
 import androidx.room.Room
 import com.zybooks.studyhelper.model.Question
 import com.zybooks.studyhelper.model.Subject
@@ -29,15 +30,18 @@ class StudyRepository private constructor(context: Context) {
     private val subjectDao = database.subjectDao()
     private val questionDao = database.questionDao()
 
+    /*
     init {
         if (subjectDao.getSubjects().isEmpty()) {
             addStarterData()
         }
     }
+    */
 
-    fun getSubject(subjectId: Long): Subject? = subjectDao.getSubject(subjectId)
+    fun getSubject(subjectId: Long): LiveData<Subject?> =
+        subjectDao.getSubject(subjectId)
 
-    fun getSubjects(): List<Subject> = subjectDao.getSubjects()
+    fun getSubjects(): LiveData<List<Subject>> = subjectDao.getSubjects()
 
     fun addSubject(subject: Subject) {
         subject.id = subjectDao.addSubject(subject)
