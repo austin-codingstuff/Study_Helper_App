@@ -11,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -23,7 +24,9 @@ class SubjectActivity : AppCompatActivity(),
     private var subjectAdapter = SubjectAdapter(mutableListOf())
     private lateinit var subjectRecyclerView: RecyclerView
     private lateinit var subjectColors: IntArray
-    private lateinit var subjectListViewModel: SubjectListViewModel
+    private val subjectListViewModel: SubjectListViewModel by lazy {
+        ViewModelProvider(this)[SubjectListViewModel::class.java]
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,7 +38,6 @@ class SubjectActivity : AppCompatActivity(),
             insets
         }
 
-        subjectListViewModel = SubjectListViewModel(application)
         subjectColors = resources.getIntArray(R.array.subjectColors)
 
         findViewById<FloatingActionButton>(R.id.add_subject_button).setOnClickListener {
@@ -46,7 +48,8 @@ class SubjectActivity : AppCompatActivity(),
         subjectRecyclerView.layoutManager = GridLayoutManager(applicationContext, 2)
 
         // Show the subjects
-        updateUI(subjectListViewModel.getSubjects())
+        subjectListViewModel.subjectListLiveData.observe(this)
+            { subjectList -> updateUI(subjectList) }
     }
 
     private fun updateUI(subjectList: List<Subject>) {
@@ -58,7 +61,6 @@ class SubjectActivity : AppCompatActivity(),
         if (subjectText.isNotEmpty()) {
             val subject = Subject(0, subjectText)
             subjectListViewModel.addSubject(subject)
-            updateUI(subjectListViewModel.getSubjects())
             Toast.makeText(this, "Added $subjectText", Toast.LENGTH_SHORT).show()
         }
     }
