@@ -27,6 +27,10 @@
             android:launchMode="singleTop"
             android:parentActivityName=".SubjectActivity"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".QuestionEditActivity"
+            android:parentActivityName=".QuestionActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
