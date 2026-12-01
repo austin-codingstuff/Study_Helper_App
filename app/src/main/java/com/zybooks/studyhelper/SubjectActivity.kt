@@ -115,5 +115,17 @@ class SubjectActivity : AppCompatActivity(),
         override fun getItemCount(): Int {
             return subjectList.size
         }
+
+        fun addSubject(subject: Subject) {
+
+            // Add the new subject at the beginning of the list
+            subjectList.add(0, subject)
+
+            // Notify the adapter that item was added to the beginning of the list
+            notifyItemInserted(0)
+
+            // Scroll to the top
+            subjectRecyclerView.scrollToPosition(0)
+        }
     }
 }
