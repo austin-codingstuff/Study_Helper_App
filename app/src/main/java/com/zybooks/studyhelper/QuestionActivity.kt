@@ -17,6 +17,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
+import com.google.android.material.snackbar.Snackbar
 import com.zybooks.studyhelper.model.Question
 import com.zybooks.studyhelper.model.Subject
 import com.zybooks.studyhelper.viewmodel.QuestionListViewModel
@@ -35,6 +36,7 @@ class QuestionActivity : AppCompatActivity() {
     private lateinit var showQuestionLayout: ViewGroup
     private lateinit var noQuestionLayout: ViewGroup
     private var currentQuestionIndex = 0
+    private lateinit var deletedQuestion: Question
 
     private val addQuestionResultLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()) { result ->
@@ -174,7 +176,19 @@ class QuestionActivity : AppCompatActivity() {
             val question = questionList[currentQuestionIndex]
             questionListViewModel.deleteQuestion(question)
 
-            Toast.makeText(this, R.string.question_deleted, Toast.LENGTH_SHORT).show()
+            // Save question in case user wants to undo delete
+            deletedQuestion = question
+
+            // Show delete message with Undo button
+            val snackbar = Snackbar.make(
+                findViewById(R.id.main),
+                R.string.question_deleted, Snackbar.LENGTH_LONG
+            )
+            snackbar.setAction(R.string.undo) {
+                // Add question back
+                questionListViewModel.addQuestion(deletedQuestion)
+            }
+            snackbar.show()
         }
     }
 
