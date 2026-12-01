@@ -16,11 +16,16 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModelProvider
+import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.zybooks.studyhelper.model.Subject
 import com.zybooks.studyhelper.viewmodel.SubjectListViewModel
+
+enum class SubjectSortOrder {
+    ALPHABETIC, NEW_FIRST, OLD_FIRST
+}
 
 class SubjectActivity : AppCompatActivity(),
     SubjectDialogFragment.OnSubjectEnteredListener {
@@ -64,8 +69,21 @@ class SubjectActivity : AppCompatActivity(),
             }
     }
 
+    private fun getSettingsSortOrder(): SubjectSortOrder {
+
+        // Set sort order from settings
+        val sharedPrefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val sortOrderPref = sharedPrefs.getString("subject_order", "alpha")
+        return when (sortOrderPref) {
+            "alpha" -> SubjectSortOrder.ALPHABETIC
+            "new_first" -> SubjectSortOrder.NEW_FIRST
+            else -> SubjectSortOrder.OLD_FIRST
+        }
+    }
+
     private fun updateUI(subjectList: List<Subject>) {
         subjectAdapter = SubjectAdapter(subjectList as MutableList<Subject>)
+        subjectAdapter.sortOrder = getSettingsSortOrder()
         subjectRecyclerView.adapter = subjectAdapter
     }
 
@@ -200,6 +218,16 @@ class SubjectActivity : AppCompatActivity(),
 
     private inner class SubjectAdapter(private val subjectList: MutableList<Subject>) :
         RecyclerView.Adapter<SubjectHolder>() {
+
+        var sortOrder: SubjectSortOrder = SubjectSortOrder.ALPHABETIC
+            set(value) {
+                when (value) {
+                    SubjectSortOrder.OLD_FIRST -> subjectList.sortBy { it.updateTime }
+                    SubjectSortOrder.NEW_FIRST -> subjectList.sortByDescending { it.updateTime }
+                    else -> subjectList.sortWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.text })
+                }
+                field = value
+            }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SubjectHolder {
             val layoutInflater = LayoutInflater.from(applicationContext)
