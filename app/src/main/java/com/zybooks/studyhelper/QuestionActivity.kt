@@ -1,5 +1,7 @@
 ﻿package com.zybooks.studyhelper
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -7,6 +9,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -31,6 +35,24 @@ class QuestionActivity : AppCompatActivity() {
     private lateinit var showQuestionLayout: ViewGroup
     private lateinit var noQuestionLayout: ViewGroup
     private var currentQuestionIndex = 0
+
+    private val addQuestionResultLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+
+            // Display the added question, which will appear at end of list
+            currentQuestionIndex = questionList.size
+
+            Toast.makeText(this, R.string.question_added, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private val editQuestionResultLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            Toast.makeText(this, R.string.question_updated, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     companion object {
         const val EXTRA_SUBJECT_ID = "com.zybooks.studyhelper.subject_id"
@@ -133,11 +155,18 @@ class QuestionActivity : AppCompatActivity() {
     }
 
     private fun addQuestion() {
-        // TODO: Add question
+        val intent = Intent(this, QuestionEditActivity::class.java)
+        intent.putExtra(EXTRA_SUBJECT_ID, subject.id)
+        addQuestionResultLauncher.launch(intent)
     }
 
     private fun editQuestion() {
-        // TODO: Edit question
+        if (currentQuestionIndex >= 0) {
+            val intent = Intent(this, QuestionEditActivity::class.java)
+            intent.putExtra(QuestionEditActivity.EXTRA_QUESTION_ID,
+                questionList[currentQuestionIndex].id)
+            editQuestionResultLauncher.launch(intent)
+        }
     }
 
     private fun deleteQuestion() {

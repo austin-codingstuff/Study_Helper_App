@@ -6,8 +6,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.zybooks.studyhelper.model.Question
+import com.zybooks.studyhelper.viewmodel.QuestionDetailViewModel
 
 class QuestionEditActivity : AppCompatActivity() {
 
@@ -16,6 +18,9 @@ class QuestionEditActivity : AppCompatActivity() {
 
     private var questionId = 0L
     private lateinit var question: Question
+    private val questionDetailViewModel: QuestionDetailViewModel by lazy {
+        ViewModelProvider(this).get(QuestionDetailViewModel::class.java)
+    }
 
     companion object {
         const val EXTRA_QUESTION_ID = "com.zybooks.studyhelper.question_id"
@@ -48,8 +53,12 @@ class QuestionEditActivity : AppCompatActivity() {
 
             setTitle(R.string.add_question)
         } else {
-            // TODO: Display existing question from ViewModel
-            question = Question()
+            // Display existing question from ViewModel
+            questionDetailViewModel.loadQuestion(questionId)
+            questionDetailViewModel.questionLiveData.observe(this) { question ->
+                this.question = question!!
+                updateUI()
+            }
 
             setTitle(R.string.edit_question)
         }
@@ -64,11 +73,11 @@ class QuestionEditActivity : AppCompatActivity() {
         question.text = questionEditText.text.toString()
         question.answer = answerEditText.text.toString()
 
-        // TODO: Save new or existing question
+        // Save new or existing question
         if (questionId == -1L) {
-
+            questionDetailViewModel.addQuestion(question)
         } else {
-
+            questionDetailViewModel.updateQuestion(question)
         }
 
         // Send back OK result
