@@ -24,6 +24,7 @@ class SubjectActivity : AppCompatActivity(),
     private var subjectAdapter = SubjectAdapter(mutableListOf())
     private lateinit var subjectRecyclerView: RecyclerView
     private lateinit var subjectColors: IntArray
+    private var loadSubjectList = true
     private val subjectListViewModel: SubjectListViewModel by lazy {
         ViewModelProvider(this)[SubjectListViewModel::class.java]
     }
@@ -49,7 +50,11 @@ class SubjectActivity : AppCompatActivity(),
 
         // Show the subjects
         subjectListViewModel.subjectListLiveData.observe(this)
-            { subjectList -> updateUI(subjectList) }
+            { subjectList ->
+                if (loadSubjectList) {
+                    updateUI(subjectList)
+                }
+            }
     }
 
     private fun updateUI(subjectList: List<Subject>) {
@@ -60,7 +65,15 @@ class SubjectActivity : AppCompatActivity(),
     override fun onSubjectEntered(subjectText: String) {
         if (subjectText.isNotEmpty()) {
             val subject = Subject(0, subjectText)
+
+            // Stop updateUI() from being called
+            loadSubjectList = false
+
             subjectListViewModel.addSubject(subject)
+
+            // Add subject to RecyclerView
+            subjectAdapter.addSubject(subject)
+
             Toast.makeText(this, "Added $subjectText", Toast.LENGTH_SHORT).show()
         }
     }
@@ -126,6 +139,20 @@ class SubjectActivity : AppCompatActivity(),
 
             // Scroll to the top
             subjectRecyclerView.scrollToPosition(0)
+        }
+
+        fun removeSubject(subject: Subject) {
+
+            // Find subject in the list
+            val index = subjectList.indexOf(subject)
+            if (index >= 0) {
+
+                // Remove the subject
+                subjectList.removeAt(index)
+
+                // Notify adapter of subject removal
+                notifyItemRemoved(index)
+            }
         }
     }
 }
