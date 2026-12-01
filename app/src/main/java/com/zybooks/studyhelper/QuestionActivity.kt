@@ -12,13 +12,16 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.ViewModelProvider
 import com.zybooks.studyhelper.model.Question
 import com.zybooks.studyhelper.model.Subject
 import com.zybooks.studyhelper.viewmodel.QuestionListViewModel
 
 class QuestionActivity : AppCompatActivity() {
 
-    private lateinit var questionListViewModel: QuestionListViewModel
+    private val questionListViewModel: QuestionListViewModel by lazy {
+        ViewModelProvider(this)[QuestionListViewModel::class.java]
+    }
     private lateinit var subject: Subject
     private lateinit var questionList: List<Question>
     private lateinit var answerLabelTextView: TextView
@@ -61,11 +64,12 @@ class QuestionActivity : AppCompatActivity() {
         subject = Subject(subjectId, subjectText!!)
 
         // Get all questions for this subject
-        questionListViewModel = QuestionListViewModel(application)
-        questionList = questionListViewModel.getQuestions(subjectId)
-
-        // Display question
-        updateUI()
+        questionList = emptyList()
+        questionListViewModel.loadQuestions(subjectId)
+        questionListViewModel.questionListLiveData.observe(this) { questionList ->
+            this.questionList = questionList
+            updateUI()
+        }
     }
 
     private fun updateUI() {
