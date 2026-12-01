@@ -21,6 +21,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".QuestionActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:parentActivityName=".SubjectActivity"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>
