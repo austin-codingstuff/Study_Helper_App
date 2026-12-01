@@ -2,7 +2,9 @@
 
 import android.content.Context
 import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
 import androidx.room.Room
+import com.android.volley.VolleyError
 import com.zybooks.studyhelper.model.Question
 import com.zybooks.studyhelper.model.Subject
 
@@ -29,6 +31,10 @@ class StudyRepository private constructor(context: Context) {
 
     private val subjectDao = database.subjectDao()
     private val questionDao = database.questionDao()
+    var importedSubject = MutableLiveData<String>()
+    var fetchedSubjectList = MutableLiveData<List<Subject>>()
+
+    private val studyFetcher: StudyFetcher = StudyFetcher(context.applicationContext)
 
     /*
     init {
@@ -42,6 +48,12 @@ class StudyRepository private constructor(context: Context) {
         subjectDao.getSubject(subjectId)
 
     fun getSubjects(): LiveData<List<Subject>> = subjectDao.getSubjects()
+
+    fun getSubjectsNewestFirst(): LiveData<List<Subject>> =
+        subjectDao.getSubjectsNewestFirst()
+
+    fun getSubjectsOldestFirst(): LiveData<List<Subject>> =
+        subjectDao.getSubjectsOldestFirst()
 
     fun addSubject(subject: Subject) {
         subject.id = subjectDao.addSubject(subject)
@@ -62,6 +74,29 @@ class StudyRepository private constructor(context: Context) {
     fun updateQuestion(question: Question) = questionDao.updateQuestion(question)
 
     fun deleteQuestion(question: Question) = questionDao.deleteQuestion(question)
+
+    fun fetchSubjects() = studyFetcher.fetchSubjects(fetchListener)
+
+    fun fetchQuestions(subject: Subject) = studyFetcher.fetchQuestions(subject, fetchListener)
+
+    private val fetchListener = object : StudyFetcher.OnStudyDataReceivedListener {
+        override fun onSubjectsReceived(subjectList: List<Subject>) {
+            fetchedSubjectList.value = subjectList
+        }
+
+        override fun onQuestionsReceived(subject: Subject, questionList: List<Question>) {
+            for (question in questionList) {
+                question.subjectId = subject.id
+                addQuestion(question)
+            }
+
+            importedSubject.value = subject.text
+        }
+
+        override fun onErrorResponse(error: VolleyError) {
+            error.printStackTrace()
+        }
+    }
 
     private fun addStarterData() {
         var subjectId = subjectDao.addSubject(Subject(text = "Math"))

@@ -12,6 +12,12 @@ interface SubjectDao {
     @Query("SELECT * FROM Subject ORDER BY text COLLATE NOCASE")
     fun getSubjects(): LiveData<List<Subject>>
 
+    @Query("SELECT * FROM Subject ORDER BY updated DESC")
+    fun getSubjectsNewestFirst(): LiveData<List<Subject>>
+
+    @Query("SELECT * FROM Subject ORDER BY updated ASC")
+    fun getSubjectsOldestFirst(): LiveData<List<Subject>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun addSubject(subject: Subject): Long
 
