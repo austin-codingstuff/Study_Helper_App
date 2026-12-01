@@ -49,10 +49,10 @@ class StudyRepository private constructor(context: Context) {
 
     fun deleteSubject(subject: Subject) = subjectDao.deleteSubject(subject)
 
-    fun getQuestion(questionId: Long): Question? =
+    fun getQuestion(questionId: Long): LiveData<Question?> =
         questionDao.getQuestion(questionId)
 
-    fun getQuestions(subjectId: Long): List<Question> =
+    fun getQuestions(subjectId: Long): LiveData<List<Question>> =
         questionDao.getQuestions(subjectId)
 
     fun addQuestion(question: Question) {
