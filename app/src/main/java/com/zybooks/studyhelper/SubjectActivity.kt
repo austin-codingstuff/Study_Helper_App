@@ -1,8 +1,12 @@
 ﻿package com.zybooks.studyhelper
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import android.view.ActionMode
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -25,6 +29,9 @@ class SubjectActivity : AppCompatActivity(),
     private lateinit var subjectRecyclerView: RecyclerView
     private lateinit var subjectColors: IntArray
     private var loadSubjectList = true
+    private lateinit var selectedSubject: Subject
+    private var selectedSubjectPosition = RecyclerView.NO_POSITION
+    private var actionMode: ActionMode? = null
     private val subjectListViewModel: SubjectListViewModel by lazy {
         ViewModelProvider(this)[SubjectListViewModel::class.java]
     }
@@ -85,13 +92,14 @@ class SubjectActivity : AppCompatActivity(),
 
     private inner class SubjectHolder(inflater: LayoutInflater, parent: ViewGroup?) :
         RecyclerView.ViewHolder(inflater.inflate(R.layout.recycler_view_items, parent, false)),
-        View.OnClickListener {
+        View.OnClickListener, View.OnLongClickListener {
 
         private var subject: Subject? = null
         private val subjectTextView: TextView
 
         init {
             itemView.setOnClickListener(this)
+            itemView.setOnLongClickListener(this)
             subjectTextView = itemView.findViewById(R.id.subject_text_view)
         }
 
@@ -99,9 +107,15 @@ class SubjectActivity : AppCompatActivity(),
             this.subject = subject
             subjectTextView.text = subject.text
 
-            // Make the background color dependent on the length of the subject string
-            val colorIndex = subject.text.length % subjectColors.size
-            subjectTextView.setBackgroundColor(subjectColors[colorIndex])
+            if (selectedSubjectPosition == position) {
+                // Make selected subject stand out
+                subjectTextView.setBackgroundColor(Color.RED)
+            }
+            else {
+                // Make the background color dependent on the length of the subject string
+                val colorIndex = subject.text.length % subjectColors.size
+                subjectTextView.setBackgroundColor(subjectColors[colorIndex])
+            }
         }
 
         override fun onClick(view: View) {
@@ -110,6 +124,63 @@ class SubjectActivity : AppCompatActivity(),
             intent.putExtra(QuestionActivity.EXTRA_SUBJECT_ID, subject!!.id)
             intent.putExtra(QuestionActivity.EXTRA_SUBJECT_TEXT, subject!!.text)
             startActivity(intent)
+        }
+
+        override fun onLongClick(view: View): Boolean {
+            if (actionMode != null) {
+                return false
+            }
+
+            selectedSubject = subject!!
+            selectedSubjectPosition = absoluteAdapterPosition
+
+            // Re-bind the selected item
+            subjectAdapter.notifyItemChanged(selectedSubjectPosition)
+
+            // Show the CAB
+            actionMode = this@SubjectActivity.startActionMode(actionModeCallback)
+            return true
+        }
+    }
+
+    private val actionModeCallback = object : ActionMode.Callback {
+
+        override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+            // Provide context menu for CAB
+            val inflater = mode.menuInflater
+            inflater.inflate(R.menu.context_menu, menu)
+            return true
+        }
+
+        override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean {
+            return false
+        }
+
+        override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
+            if (item.itemId == R.id.delete) {
+                // Stop updateUI() from being called
+                loadSubjectList = false
+
+                // Delete from ViewModel
+                subjectListViewModel.deleteSubject(selectedSubject)
+
+                // Remove from RecyclerView
+                subjectAdapter.removeSubject(selectedSubject)
+
+                // Close the CAB
+                mode.finish()
+                return true
+            }
+
+            return false
+        }
+
+        override fun onDestroyActionMode(mode: ActionMode) {
+            actionMode = null
+
+            // CAB closing, need to deselect item if not deleted
+            subjectAdapter.notifyItemChanged(selectedSubjectPosition)
+            selectedSubjectPosition = RecyclerView.NO_POSITION
         }
     }
 
